@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <title>Tallyleaf · Restaurant accountant</title>
+    <meta name="theme-color" content="#103e36" />
+    <link rel="icon" href="leaf.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="ledger.js"></script>
+    <script defer src="language.js"></script>
+    <script defer src="finance.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <aside id="nav">
+      <div class="brand">
+        <img src="leaf.svg" width="36" alt="" />Tallyleaf<button
+          class="mobile"
+          aria-label="Close navigation"
+          id="close"
+          data-icon="x"
+        ></button>
+      </div>
+      <button id="new" data-icon="plus">New chat</button>
+      <div class="caption">Recent chats</div>
+      <nav id="recent"></nav>
+      <div class="sidebottom">
+        <a
+          class="telegram"
+          data-icon="send"
+          href="https://t.me/Princem34abot"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Open in Telegram</a
+        ><button id="guide" data-icon="book">Question guide</button
+        ><button id="info" data-icon="db">About the data</button>
+      </div>
+    </aside>
+    <div id="shade"></div>
+    <main>
+      <header>
+        <button id="menu" class="mobile" data-icon="menu" aria-label="Open navigation"></button
+        ><span class="shop" data-icon="shop"></span>
+        <div><strong>Namma Oota Kitchens</strong><small>Bengaluru · 8 outlets</small></div>
+        <button id="period" data-icon="calendar">Sep – Nov 2026</button
+        ><button id="fresh" class="mobile" data-icon="plus" aria-label="New chat"></button>
+      </header>
+      <div id="scroll">
+        <section id="home">
+          <img class="art" src="kitchen.svg" alt="" />
+          <h1>Ask your accountant</h1>
+          <p>Explore sales, payouts and bills across all eight outlets.</p>
+          <div id="ideas"></div>
+        </section>
+        <section id="log" aria-live="polite"></section>
+      </div>
+      <footer>
+        <div id="notice" role="status"></div>
+        <form id="form">
+          <textarea
+            id="input"
+            maxlength="600"
+            rows="1"
+            aria-label="Ask your accountant"
+            placeholder="Ask about your restaurant finances…"
+          ></textarea>
+          <button
+            type="button"
+            id="mic"
+            data-icon="mic"
+            title="Dictate question"
+            aria-label="Dictate question"
+          ></button>
+          <button type="submit" data-icon="send" id="send" aria-label="Send question"></button>
+        </form>
+        <div class="fine">
+          Sample data · Amounts in INR · <button id="how">How numbers are checked</button>
+        </div>
+      </footer>
+    </main>
+    <dialog>
+      <div class="dialogtop">
+        <h2></h2>
+        <button data-icon="x" aria-label="Close dialog"></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+  </body>
+</html>

@@ -1,0 +1,11 @@
+node_modules/
+__pycache__/
+*.xlsx
+*.zip
+.env*
+*.secure
+*.log
+*.webm
+*.mp4
+*.png
+test-results/
