@@ -176,7 +176,7 @@
         "Ask about sales, payouts, unpaid vendors, bank balances, catering dues, petty cash or UPI differences. Try “Which outlet did best last month?”",
       );
     if (
-      /\b(profit|ebitda|margin|forecast|predict|inventory|stock price|customer retention|tips|growth rate)\b/.test(
+      /\b(profit|ebitda|margin|forecast|predict|inventory|stock price|customer retention|tips)\b/.test(
         q,
       )
     )
@@ -202,8 +202,11 @@
       return fail("Available months are September, October and November 2026.");
     if (/\b\d{1,2}\/\d{1,2}/.test(question))
       return fail("Spell out the month, for example 5 October 2026.");
+    const exclusion = q.match(/\b(?:except|excluding|without(?!\s+(?:a\s+)?(?:bills?|receipts?)\b)|other than|apart from)\s+(.+)$/)?.[1];
+    const growth = /\b(growth|increase|decrease|change|grew|decline)\b/.test(q);
     const iso = question.match(/\b2026-(\d\d)(?:-(\d\d))?\b/);
     if (iso) mo = [+iso[1]];
+    if (iso?.[2] === "00") return fail("Please choose a valid day in that month.");
     if (mo.some((i) => i < 9 || i > 11))
       return fail("Available months are September, October and November 2026.");
     let day = iso?.[2] ? +iso[2] : null;
@@ -239,6 +242,9 @@
     const category = [...new Set(d.bills.map((r) => r.category))].find(
       (c) => has(c) || has(c.split(/[ &/]/)[0]),
     );
+    if (exclusion && !Object.entries({...shortcuts,...d.outlets}).some(([k])=>(" "+exclusion+" ").includes(" "+clean(k)+" ")) && !allPlaces.some(o=>exclusion.includes(clean(o)))) return fail("Which outlet should I exclude?");
+    const excluded = exclusion ? outlets.filter(o => exclusion.includes(clean(o)) || Object.entries({...shortcuts,...d.outlets}).some(([k,v])=>v===o && (" "+exclusion+" ").includes(" "+clean(k)+" "))) : [];
+    if (excluded.length) outlets=allPlaces.filter(o=>!excluded.includes(o));
     const nameMatch = d.bills.find((r) => has(r.vendor));
     const code = id || nameMatch?.id;
     const vendor =
@@ -253,6 +259,7 @@
       return fail("That location is outside these eight Bengaluru outlets.");
     if (/\b(zepto|ubereats|uber eats|doordash|blinkit|dunzo)\b/.test(q))
       return fail("This sheet has delivery statements for Zomato and Swiggy.");
+    const paidQuery = !!vendor && /\b(paid|payment|payments)\b/.test(q) && !/unpaid|havent|not paid|part paid|overdue|owe|outstanding|if we|what if/.test(q);
     const sale =
       /sales?|revenue|best|worst|busiest|turnover|bikri|orders?|ticket|discount|loyalty|gross|net amount|top outlet|perform|billed/.test(
         q,
@@ -284,6 +291,7 @@
       /overdue|unpaid|pending|owed|owe|payment|deduction/.test(q)
     )
       kind = "pay";
+    else if (paidQuery) kind = "purchases";
     else if (vendor || category || /purchase|procure/.test(q)) {
       kind =
         /purchase|procure|invoiced|spent|spend|paid (to )?(our )?(vendors|suppliers)|how much did we pay/.test(
@@ -409,6 +417,10 @@
       .map(([k]) => k)
       .at(-1);
     if (!metric) metric = carry && !/net|sales|revenue/.test(q) ? previous.metric : "net";
+    if (growth && (kind!=="sales" || mo.length!==2 || day)) return fail("For sales growth, specify two full months, for example September to October.");
+    if (/\b(?:under|above|below|more than|less than)\s*(?:rs|inr)?\s*\d/.test(q)) return fail("Amount thresholds are not supported yet. Ask for a ranking or an outlet total.");
+    const bankKind = ["Rent", "Salaries", "Power", "GST", "Card", "UPI", "Cash"].find(a=>has(a)&&!(a==="Cash"&&!/deposit/.test(q))) || (/salary/.test(q)?"Salaries":null) || (carry&&!/all|balance|total bank/.test(q)?previous.bankKind:null);
+    const bankMetric = /deposit|credit|inflow/.test(q)?"credit":/debit|withdraw|outflow/.test(q)?"debit":/balance/.test(q)?"balance":carry?previous.bankMetric:null;
     const overdue =
       /overdue|past due|late bill/.test(q) ||
       !!(
@@ -422,6 +434,10 @@
       return fail("For a bank balance, please choose a single month or a continuous period.");
     return {
       kind,
+      growth,
+      excluded,
+      paidQuery: paidQuery || (carry && previous.paidQuery && !/invoiced|purchases|outstanding/.test(q)),
+      bankMetric,
       mo,
       day,
       outlets,
@@ -436,10 +452,7 @@
         (carry && previous.missing && !/all/.test(q)),
       low: /lowest|worst|least|smallest|bottom|weakest/.test(q),
       limit: Math.min(Number(q.match(/\b(?:top|bottom|first) (\d+)\b/)?.[1]) || 0, 100),
-      bankKind:
-        ["Rent", "Salaries", "Power", "GST", "Card", "UPI", "Cash"].find(
-          (a) => has(a) && !(a === "Cash" && !/deposit/.test(q)),
-        ) || (/salary/.test(q) ? "Salaries" : null),
+      bankKind,
       onlyPartial: /part(ially)? paid/.test(q),
       onlyFuture: /not yet due|not due/.test(q),
       exceptions: /missing|short|not received|unreceived|pending|exceptions|unpaid/.test(q),

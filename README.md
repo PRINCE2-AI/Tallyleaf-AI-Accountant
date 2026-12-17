@@ -2,7 +2,7 @@
 
 **[Try the live web app](https://tallyleaf-namma-oota-pm.mauryaprince476.chatgpt.site/)** · **[Ask on Telegram](https://t.me/Princem34abot)**
 
-A conversational accountant for the fictional Namma Oota Kitchens chain. Ask in [Telegram](https://t.me/Princem34abot) or open `dist/index.html` directly. The web version works offline with no API key. Telegram accepts typed messages while its runner is online. The browser also offers dictation where supported.
+A conversational accountant for the fictional Namma Oota Kitchens chain. Ask in [Telegram](https://t.me/Princem34abot) or open `dist/index.html` directly. The web version works offline with no API key. The hosted Telegram bot accepts typed messages. The browser also offers dictation where supported.
 
 Try “How much did Zomato pay us in October, and does it match our sales?” Then ask “And Swiggy?” or “Only Whitefield”. Try “Which vendors are overdue and what happens if we pay them this week?” and “Which outlet did best last month?”
 
@@ -15,13 +15,13 @@ Try “How much did Zomato pay us in October, and does it match our sales?” Th
 
 ## How to check the numbers
 
-Use Node 20+ for `node --test test.cjs`. For the independent audit or a fresh import, download the assignment workbook as an XLSX and run the following with Python 3.11+.
+Use Node 22+ for the full test suite, including the webhook's SQLite tests. For the independent audit or a fresh import, download the assignment workbook as an XLSX and run the following with Python 3.11+.
 
 ```sh
 python -m pip install openpyxl
 python import_data.py path/to/export.xlsx
 python verify.py path/to/export.xlsx
-node --test test.cjs
+node --test test.cjs regression.cjs webhook-test.cjs
 ```
 
 The audit compares each outlet and channel by month to Summary, purchase totals by location, outstanding and overdue balances by vendor, weekly orders to settlement values and each bank balance to the preceding balance plus movements. It checks each paid transfer against a unique credit by UTR, date and amount. October Zomato bank credits are also summed directly from original narrations. The shipped snapshot passed 6,013 audit checks, including 190 matched receipts. Tests include a changed-input check and isolated chat sessions.
@@ -36,6 +36,8 @@ For browser checks install Playwright for Python and Chrome, start `python -m ht
 - Expense and cash exceptions standardize outlet codes and known spelling variants. Blank receipts remain distinct from zero. Cash scenarios exclude unbanked cash. The ledger cannot establish net profit.
 
 ## Telegram setup
+
+The hosted demo uses the [Telegram Bot API webhook](https://core.telegram.org/bots/api#setwebhook) and a D1 database for conversation context and delivery progress. Run `node build-worker.cjs` to generate the worker and migrations under `dist/`. Deploy with the `DB` binding, apply the migration, and configure `TELEGRAM_BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` through the host's secret settings. Register the `/telegram` URL with the matching `secret_token` and `max_connections=1`. Use a separate bot for local polling.
 
 Create a new bot with [BotFather](https://t.me/BotFather). On Windows, run `./Start-Telegram.ps1` from PowerShell. It prompts for the token on first use and stores it under the current Windows account using DPAPI. To replace it, run `./Connect-Telegram.ps1`. On other platforms inject `TELEGRAM_BOT_TOKEN` into the runner environment and run `node telegram.cjs`. Use one runner per bot. It reads private text messages by long polling. The web app has no access to the token. Replace the Telegram link in the HTML for your own bot.
 

@@ -326,6 +326,19 @@
       const value = (rs) =>
         metric === "average" ? Math.round(sum(rs, "net") / sum(rs, "orders")) : sum(rs, metric);
       const show = (v) => (metric === "orders" ? num(v) : money(v));
+      if(s.growth){
+        const ordered=[...mo].sort((a,b)=>a-b), before=rows.filter(r=>+r.date.slice(5,7)===ordered[0]),after=rows.filter(r=>+r.date.slice(5,7)===ordered[1]);
+        if(!before.length||!after.length)return fallback("There are no matching records for both months.");
+        const a=value(before),b=value(after),change=b-a;
+        const pct=a===0?null:change/a*100;
+        source("sales",rows,"A, E–P");
+        table("Monthly comparison",["Month",labels[metric]],[[months[ordered[0]],a],[months[ordered[1]],b]],["s",metric==="orders"?"n":null]);
+        return main(labels[metric]+" growth",pct===null?"Undefined at zero baseline":pct.toFixed(2)+"%",
+          months[ordered[0]]+" to "+months[ordered[1]]+" changed by "+show(change)+".",
+          [["Starting month",show(a)],["Ending month",show(b)],["Change",show(change)]],
+          ["Growth uses (ending minus starting) divided by starting. Months are compared chronologically."],
+          ["Show monthly net sales","Break it down by outlet"]);
+      }
       const key = by === "channel" ? "channel" : dated;
       const grid = sort(group(rows, key, (rs) => [value(rs), sum(rs, "orders"), sum(rs, "net")]));
       const label = by === "channel" ? "Channel" : by === "month" ? "Month" : "Outlet";
@@ -461,8 +474,8 @@
           sort(group(invoices, key, (rs) => [sum(rs, "total"), sum(rs, "paid"), sum(rs, "due")])),
         );
         return main(
-          "Purchase invoices",
-          money(total),
+          s.paidQuery ? "Paid against purchase invoices" : "Purchase invoices",
+          money(s.paidQuery ? paid : total),
           num(invoices.length) +
             " bills, including GST. Payments reflect the 30 November snapshot.",
           [
@@ -545,7 +558,7 @@
       );
       table("Bank movements", ["Type", "Credits", "Debits"], grid);
       source("bank", rows, "A, C, E–G");
-      const key = s.bankKind
+      const key = s.bankMetric || (s.bankKind
         ? sum(r, "debit")
           ? "debit"
           : "credit"
@@ -553,7 +566,7 @@
           ? "credit"
           : /debit|withdraw|outflow/.test(q)
             ? "debit"
-            : "balance";
+            : "balance");
       return main(
         (s.bankKind ? s.bankKind + " · " : "") +
           { balance: "Closing bank balance", debit: "Withdrawals", credit: "Deposits" }[key],
